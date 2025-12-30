@@ -29,6 +29,14 @@ export interface Student {
   updated_at: string;
 }
 
+export interface FaceEmbedding {
+  id: string;
+  student_id: string;
+  embedding: number[];
+  image_url: string | null;
+  created_at: string;
+}
+
 export interface Attendance {
   id: string;
   student_id: string;

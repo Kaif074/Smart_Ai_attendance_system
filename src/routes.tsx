@@ -1,4 +1,6 @@
+import DashboardPage from './pages/DashboardPage';
 import LoginPage from './pages/LoginPage';
+import SelfRegisterPage from './pages/SelfRegisterPage';
 import StudentDashboardPage from './pages/StudentDashboardPage';
 import AdminStudentsPage from './pages/AdminStudentsPage';
 import AttendanceHistoryPage from './pages/AttendanceHistoryPage';
@@ -14,14 +16,26 @@ interface RouteConfig {
 
 const routes: RouteConfig[] = [
   {
-    name: 'Dashboard',
+    name: 'Live Attendance',
     path: '/',
-    element: <StudentDashboardPage />,
+    element: <DashboardPage />,
   },
   {
     name: 'Login',
     path: '/login',
     element: <LoginPage />,
+    visible: false,
+  },
+  {
+    name: 'Self Register',
+    path: '/self-register',
+    element: <SelfRegisterPage />,
+    visible: false,
+  },
+  {
+    name: 'My Dashboard',
+    path: '/my-dashboard',
+    element: <StudentDashboardPage />,
     visible: false,
   },
   {

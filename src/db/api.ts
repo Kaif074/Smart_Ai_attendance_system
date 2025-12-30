@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import type { Profile, Student, Attendance, AttendanceWithStudent } from '@/types';
+import type { Profile, Student, FaceEmbedding, Attendance, AttendanceWithStudent } from '@/types';
 
 // Profile API
 export const profileApi = {
@@ -60,19 +60,8 @@ export const studentApi = {
     return data;
   },
 
-  async getStudentByStudentId(studentId: string): Promise<Student | null> {
-    const { data, error } = await supabase
-      .from('students')
-      .select('*')
-      .eq('student_id', studentId)
-      .maybeSingle();
-    
-    if (error) throw error;
-    return data;
-  },
-
   async getStudentByUserId(userId: string): Promise<Student | null> {
-    const { data, error } = await supabase
+    const { data, error} = await supabase
       .from('students')
       .select('*')
       .eq('user_id', userId)
@@ -108,6 +97,50 @@ export const studentApi = {
   async deleteStudent(id: string): Promise<void> {
     const { error } = await supabase
       .from('students')
+      .delete()
+      .eq('id', id);
+    
+    if (error) throw error;
+  }
+};
+
+// Face Embedding API
+export const faceEmbeddingApi = {
+  async getAllEmbeddings(): Promise<FaceEmbedding[]> {
+    const { data, error } = await supabase
+      .from('face_embeddings')
+      .select('*')
+      .order('created_at', { ascending: false });
+    
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
+  },
+
+  async getEmbeddingsByStudentId(studentId: string): Promise<FaceEmbedding[]> {
+    const { data, error } = await supabase
+      .from('face_embeddings')
+      .select('*')
+      .eq('student_id', studentId)
+      .order('created_at', { ascending: false });
+    
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
+  },
+
+  async createEmbedding(embedding: Omit<FaceEmbedding, 'id' | 'created_at'>): Promise<FaceEmbedding | null> {
+    const { data, error } = await supabase
+      .from('face_embeddings')
+      .insert(embedding)
+      .select()
+      .maybeSingle();
+    
+    if (error) throw error;
+    return data;
+  },
+
+  async deleteEmbedding(id: string): Promise<void> {
+    const { error } = await supabase
+      .from('face_embeddings')
       .delete()
       .eq('id', id);
     
@@ -186,36 +219,6 @@ export const attendanceApi = {
     
     if (error) throw error;
     return !!data;
-  },
-
-  async markAttendanceByStudentId(studentIdValue: string): Promise<Attendance | null> {
-    // First get the student by student_id
-    const student = await studentApi.getStudentByStudentId(studentIdValue);
-    if (!student) {
-      throw new Error('Student not found');
-    }
-
-    const today = new Date().toISOString().split('T')[0];
-    const now = new Date().toTimeString().split(' ')[0];
-    
-    // Check if already marked
-    const exists = await this.checkAttendanceExists(student.id, today);
-    if (exists) {
-      throw new Error('Attendance already marked for today');
-    }
-
-    const { data, error } = await supabase
-      .from('attendance')
-      .insert({
-        student_id: student.id,
-        date: today,
-        time: now
-      })
-      .select()
-      .maybeSingle();
-    
-    if (error) throw error;
-    return data;
   },
 
   async markAttendance(studentId: string): Promise<Attendance | null> {

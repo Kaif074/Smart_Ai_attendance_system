@@ -25,7 +25,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
     { name: 'Manage Students', href: '/admin/students', icon: Users },
     { name: 'Attendance History', href: '/admin/attendance', icon: History },
   ] : [
-    { name: 'My Dashboard', href: '/', icon: Camera },
+    { name: 'Live Attendance', href: '/', icon: Camera },
+    { name: 'My Dashboard', href: '/my-dashboard', icon: Users },
   ];
 
   const handleSignOut = async () => {
