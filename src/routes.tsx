@@ -1,4 +1,9 @@
-import SamplePage from './pages/SamplePage';
+import DashboardPage from './pages/DashboardPage';
+import LoginPage from './pages/LoginPage';
+import SelfRegisterPage from './pages/SelfRegisterPage';
+import AdminStudentsPage from './pages/AdminStudentsPage';
+import AttendanceHistoryPage from './pages/AttendanceHistoryPage';
+import NotFound from './pages/NotFound';
 import type { ReactNode } from 'react';
 
 interface RouteConfig {
@@ -10,10 +15,40 @@ interface RouteConfig {
 
 const routes: RouteConfig[] = [
   {
-    name: 'Sample Page',
+    name: 'Dashboard',
     path: '/',
-    element: <SamplePage />
-  }
+    element: <DashboardPage />,
+  },
+  {
+    name: 'Login',
+    path: '/login',
+    element: <LoginPage />,
+    visible: false,
+  },
+  {
+    name: 'Self Register',
+    path: '/self-register',
+    element: <SelfRegisterPage />,
+    visible: false,
+  },
+  {
+    name: 'Admin Students',
+    path: '/admin/students',
+    element: <AdminStudentsPage />,
+    visible: false,
+  },
+  {
+    name: 'Attendance History',
+    path: '/admin/attendance',
+    element: <AttendanceHistoryPage />,
+    visible: false,
+  },
+  {
+    name: 'Not Found',
+    path: '/404',
+    element: <NotFound />,
+    visible: false,
+  },
 ];
 
 export default routes;
