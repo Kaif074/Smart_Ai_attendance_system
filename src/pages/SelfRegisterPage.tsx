@@ -107,6 +107,12 @@ export default function SelfRegisterPage() {
     });
   };
 
+  const handleRetakePhotos = async () => {
+    setCapturedPhotos([]);
+    setCaptureProgress(0);
+    await startCamera();
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -351,12 +357,24 @@ export default function SelfRegisterPage() {
                 )}
 
                 {capturedPhotos.length === 8 && (
-                  <Alert>
-                    <CheckCircle2 className="h-4 w-4" />
-                    <AlertDescription>
-                      All photos captured successfully! Click Register to complete.
-                    </AlertDescription>
-                  </Alert>
+                  <>
+                    <Alert>
+                      <CheckCircle2 className="h-4 w-4" />
+                      <AlertDescription>
+                        All photos captured successfully! Click Register to complete.
+                      </AlertDescription>
+                    </Alert>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleRetakePhotos}
+                      className="w-full"
+                      disabled={loading}
+                    >
+                      <Camera className="w-4 h-4 mr-2" />
+                      Retake Photos
+                    </Button>
+                  </>
                 )}
               </div>
             )}

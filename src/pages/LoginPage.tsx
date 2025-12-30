@@ -1,12 +1,17 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Loader2, UserCircle, Lock, GraduationCap } from 'lucide-react';
+import { Loader2, UserCircle, Lock, GraduationCap, Camera, CameraOff, CheckCircle2, X, ArrowLeft } from 'lucide-react';
+import { loadModels, detectFace, getFaceEmbedding, findBestMatch } from '@/utils/faceRecognition';
+import { faceEmbeddingApi, attendanceApi, studentApi } from '@/db/api';
+import { useToast } from '@/hooks/use-toast';
+import type { FaceEmbedding } from '@/types';
 
 export default function LoginPage() {
   const [isLogin, setIsLogin] = useState(true);
@@ -18,8 +23,163 @@ export default function LoginPage() {
   const { signIn, signUp } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { toast } = useToast();
+
+  // Live Attendance Dialog
+  const [attendanceDialogOpen, setAttendanceDialogOpen] = useState(false);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [recognizing, setRecognizing] = useState(false);
+  const [knownFaces, setKnownFaces] = useState<Array<{ id: string; embedding: number[]; label: string }>>([]);
+  const [recognizedStudent, setRecognizedStudent] = useState<string | null>(null);
+  const [attendanceMarked, setAttendanceMarked] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const recognitionIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const from = (location.state as { from?: string })?.from || '/';
+
+  useEffect(() => {
+    return () => {
+      stopAttendanceCamera();
+    };
+  }, []);
+
+  const openLiveAttendance = async () => {
+    setAttendanceDialogOpen(true);
+    setRecognizedStudent(null);
+    setAttendanceMarked(false);
+    
+    try {
+      await loadModels();
+      await loadKnownFaces();
+      await startAttendanceCamera();
+    } catch (error) {
+      console.error('Failed to initialize live attendance:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to start live attendance',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const closeLiveAttendance = () => {
+    stopAttendanceCamera();
+    setAttendanceDialogOpen(false);
+    setRecognizedStudent(null);
+    setAttendanceMarked(false);
+  };
+
+  const loadKnownFaces = async () => {
+    try {
+      const embeddings = await faceEmbeddingApi.getAllEmbeddings();
+      const faces = await Promise.all(
+        embeddings.map(async (emb: FaceEmbedding) => {
+          const student = await studentApi.getStudentById(emb.student_id);
+          return {
+            id: emb.student_id,
+            embedding: emb.embedding,
+            label: student?.full_name || 'Unknown',
+          };
+        })
+      );
+      setKnownFaces(faces);
+    } catch (error) {
+      console.error('Failed to load known faces:', error);
+    }
+  };
+
+  const startAttendanceCamera = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: 640, height: 480 },
+      });
+      
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        setCameraActive(true);
+        startRecognition();
+      }
+    } catch (error) {
+      console.error('Failed to start camera:', error);
+      toast({
+        title: 'Camera Error',
+        description: 'Could not access camera. Please grant permission.',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const stopAttendanceCamera = () => {
+    if (videoRef.current && videoRef.current.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
+      stream.getTracks().forEach(track => track.stop());
+      videoRef.current.srcObject = null;
+      setCameraActive(false);
+      setRecognizing(false);
+      if (recognitionIntervalRef.current) {
+        clearInterval(recognitionIntervalRef.current);
+      }
+    }
+  };
+
+  const startRecognition = () => {
+    setRecognizing(true);
+    recognitionIntervalRef.current = setInterval(async () => {
+      await performRecognition();
+    }, 2000);
+  };
+
+  const performRecognition = async () => {
+    if (!videoRef.current || !cameraActive || knownFaces.length === 0 || attendanceMarked) return;
+
+    try {
+      const detection = await detectFace(videoRef.current);
+      
+      if (detection) {
+        const embedding = getFaceEmbedding(detection);
+        const match = findBestMatch(embedding, knownFaces);
+        
+        if (match) {
+          setRecognizedStudent(match.label);
+          await markAttendance(match.id, match.label);
+        }
+      }
+    } catch (error) {
+      console.error('Recognition error:', error);
+    }
+  };
+
+  const markAttendance = async (studentId: string, studentName: string) => {
+    try {
+      const today = new Date().toISOString().split('T')[0];
+      const alreadyMarked = await attendanceApi.checkAttendanceExists(studentId, today);
+      
+      if (alreadyMarked) {
+        toast({
+          title: 'Already Marked',
+          description: `${studentName} - Attendance already marked for today`,
+        });
+        setAttendanceMarked(true);
+        return;
+      }
+
+      await attendanceApi.markAttendance(studentId);
+      
+      toast({
+        title: 'Attendance Marked',
+        description: `${studentName} - Present`,
+      });
+      
+      setAttendanceMarked(true);
+    } catch (error) {
+      console.error('Failed to mark attendance:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to mark attendance',
+        variant: 'destructive',
+      });
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -150,6 +310,18 @@ export default function LoginPage() {
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {isLogin ? 'Sign In' : 'Sign Up'}
             </Button>
+            
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={openLiveAttendance}
+              disabled={loading}
+            >
+              <Camera className="mr-2 h-4 w-4" />
+              Live Attendance
+            </Button>
+
             <div className="text-sm text-center text-muted-foreground">
               {isLogin ? "Don't have an account? " : 'Already have an account? '}
               <button
@@ -174,6 +346,71 @@ export default function LoginPage() {
           </CardFooter>
         </form>
       </Card>
+
+      {/* Live Attendance Dialog */}
+      <Dialog open={attendanceDialogOpen} onOpenChange={(open) => !open && closeLiveAttendance()}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center justify-between">
+              <span>Live Attendance</span>
+              <Button variant="ghost" size="sm" onClick={closeLiveAttendance}>
+                <X className="w-4 h-4" />
+              </Button>
+            </DialogTitle>
+            <DialogDescription>
+              Position your face in front of the camera to mark attendance
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="relative bg-muted rounded-lg overflow-hidden aspect-video">
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className="w-full h-full object-cover"
+              />
+              {!cameraActive && (
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <CameraOff className="w-16 h-16 text-muted-foreground" />
+                </div>
+              )}
+            </div>
+
+            {recognizing && !attendanceMarked && (
+              <Alert>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <AlertDescription>
+                  Scanning for faces... Please look at the camera
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {recognizedStudent && !attendanceMarked && (
+              <Alert>
+                <Camera className="h-4 w-4" />
+                <AlertDescription>
+                  Recognized: <strong>{recognizedStudent}</strong>
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {attendanceMarked && (
+              <Alert>
+                <CheckCircle2 className="h-4 w-4" />
+                <AlertDescription>
+                  Attendance marked successfully for <strong>{recognizedStudent}</strong>
+                </AlertDescription>
+              </Alert>
+            )}
+
+            <Button onClick={closeLiveAttendance} className="w-full">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Login
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
