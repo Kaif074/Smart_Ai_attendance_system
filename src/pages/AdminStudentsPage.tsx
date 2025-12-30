@@ -7,14 +7,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { UserPlus, Trash2, Edit, Loader2 } from 'lucide-react';
+import { UserPlus, Trash2, Edit, Loader2, RefreshCw } from 'lucide-react';
 import { studentApi } from '@/db/api';
+import { supabase } from '@/db/supabase';
 import { useToast } from '@/hooks/use-toast';
 import type { Student } from '@/types';
 
 export default function AdminStudentsPage() {
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
+  const [cleaning, setCleaning] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
   const [saving, setSaving] = useState(false);
@@ -123,6 +125,36 @@ export default function AdminStudentsPage() {
     }
   };
 
+  const handleCleanupOrphanedUsers = async () => {
+    if (!confirm('This will remove all user accounts that don\'t have corresponding student records. Continue?')) return;
+
+    setCleaning(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('cleanup-orphaned-users');
+
+      if (error) {
+        const errorMsg = await error?.context?.text();
+        throw new Error(errorMsg || error?.message || 'Failed to cleanup');
+      }
+
+      toast({
+        title: 'Cleanup Complete',
+        description: data?.message || 'Orphaned user accounts removed',
+      });
+      
+      loadStudents();
+    } catch (err) {
+      console.error('Cleanup failed:', err);
+      toast({
+        title: 'Error',
+        description: err instanceof Error ? err.message : 'Failed to cleanup orphaned users',
+        variant: 'destructive',
+      });
+    } finally {
+      setCleaning(false);
+    }
+  };
+
   const resetForm = () => {
     setEditingStudent(null);
     setStudentId('');
@@ -140,16 +172,29 @@ export default function AdminStudentsPage() {
           <h1 className="text-3xl font-bold text-foreground">Manage Students</h1>
           <p className="text-muted-foreground">Add, edit, and manage student records</p>
         </div>
-        <Dialog open={dialogOpen} onOpenChange={(open) => {
-          setDialogOpen(open);
-          if (!open) resetForm();
-        }}>
-          <DialogTrigger asChild>
-            <Button>
-              <UserPlus className="w-4 h-4 mr-2" />
-              Add Student
-            </Button>
-          </DialogTrigger>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={handleCleanupOrphanedUsers}
+            disabled={cleaning}
+          >
+            {cleaning ? (
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <RefreshCw className="w-4 h-4 mr-2" />
+            )}
+            Cleanup Orphaned Users
+          </Button>
+          <Dialog open={dialogOpen} onOpenChange={(open) => {
+            setDialogOpen(open);
+            if (!open) resetForm();
+          }}>
+            <DialogTrigger asChild>
+              <Button>
+                <UserPlus className="w-4 h-4 mr-2" />
+                Add Student
+              </Button>
+            </DialogTrigger>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>{editingStudent ? 'Edit Student' : 'Add New Student'}</DialogTitle>
@@ -247,6 +292,7 @@ export default function AdminStudentsPage() {
             </form>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       <Card>
