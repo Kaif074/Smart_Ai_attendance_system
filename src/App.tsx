@@ -12,7 +12,7 @@ import { Toaster } from '@/components/ui/toaster';
 // Wrapper to conditionally apply layout
 function AppContent() {
   const location = useLocation();
-  const noLayoutRoutes = ['/login', '/self-register'];
+  const noLayoutRoutes = ['/login'];
   const shouldShowLayout = !noLayoutRoutes.includes(location.pathname);
 
   return (

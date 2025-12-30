@@ -19,6 +19,7 @@ export interface Profile {
 export interface Student {
   id: string;
   user_id: string | null;
+  student_id: string;
   full_name: string;
   age: number;
   branch: string;
@@ -26,14 +27,6 @@ export interface Student {
   year: number;
   created_at: string;
   updated_at: string;
-}
-
-export interface FaceEmbedding {
-  id: string;
-  student_id: string;
-  embedding: number[];
-  image_url: string | null;
-  created_at: string;
 }
 
 export interface Attendance {

@@ -1,52 +1,47 @@
-# Task: AI Attendance System with Face Recognition
+# Task: Student Attendance Management System - Simplified Version
 
 ## Plan
-- [x] Step 1: Design System & Initialize Supabase
-  - [x] Analyze requirements and create TODO
-  - [x] Update color scheme in index.css and tailwind.config.js
-  - [x] Initialize Supabase and create database schema
-  - [x] Set up authentication with role-based access
-  - [x] Create storage bucket for student photos
-- [x] Step 2: Implement Authentication & Core Layout
-  - [x] Update AuthContext for login/logout
-  - [x] Update RouteGuard for route protection
-  - [x] Create login/register page
-  - [x] Create main layout with navigation
-  - [x] Add admin panel access in navbar
-- [x] Step 3: Implement Face Recognition Infrastructure
-  - [x] Install face-api.js library
-  - [x] Create face detection utility functions
-  - [x] Create camera component with live feed
-  - [x] Implement face descriptor extraction and storage
-- [x] Step 4: Build Student Registration Features
-  - [x] Create admin student registration page (upload photos)
-  - [x] Create self-registration page (camera capture)
-  - [x] Implement image upload with compression
-  - [x] Store student data and face embeddings
-- [x] Step 5: Build Attendance Marking System
-  - [x] Create live attendance dashboard with camera feed
-  - [x] Implement real-time face recognition
-  - [x] Mark attendance automatically on recognition
-  - [x] Prevent duplicate attendance per day
-  - [x] Show recognition feedback on screen
-- [x] Step 6: Build Attendance Management
-  - [x] Create attendance history page with filters
-  - [x] Implement date/branch/year filtering
-  - [x] Add CSV/Excel export functionality
-  - [x] Create admin dashboard for viewing all data
-- [x] Step 7: Testing & Refinement
-  - [x] Run lint and fix all issues
-  - [x] Test all features end-to-end
-  - [x] Verify responsive design
-  - [x] Final validation
+- [x] Step 1: Modify Database Schema
+  - [x] Remove face_embeddings table
+  - [x] Add student_id field to students table
+  - [x] Create fixed admin account in database
+  - [x] Update attendance table structure
+- [x] Step 2: Update Authentication System
+  - [x] Modify login to support fixed admin account
+  - [x] Update student registration (no face capture)
+  - [x] Remove self-registration page
+  - [x] Update RouteGuard for new access rules
+- [x] Step 3: Create Public Live Attendance Feature
+  - [x] Add "Live Attendance" card/button on login page
+  - [x] Create attendance marking dialog (Student ID input)
+  - [x] Implement attendance marking without login
+  - [x] Add success/error feedback
+- [x] Step 4: Rebuild Admin Dashboard
+  - [x] Manage Students page (CRUD operations)
+  - [x] Attendance History with filters
+  - [x] Remove face recognition features
+  - [x] Keep CSV/Excel export
+- [x] Step 5: Create Student Dashboard
+  - [x] View personal profile
+  - [x] View personal attendance history (read-only)
+  - [x] Remove all admin features from student view
+- [x] Step 6: Update UI and Routes
+  - [x] Modify login page with Live Attendance widget
+  - [x] Update navigation based on role
+  - [x] Remove face recognition components
+  - [x] Update layouts and styling
+- [x] Step 7: Testing & Validation
+  - [x] Test admin login (admin/admin@123)
+  - [x] Test student registration and login
+  - [x] Test public attendance marking
+  - [x] Run lint and fix issues
 
 ## Notes
-- Using face-api.js for browser-based face recognition
-- Supabase for backend (auth, database, storage)
+- Fixed admin account: username=admin, password=admin@123
+- Public attendance marking via Student ID (no login required)
+- Students can only view their own data
+- No face recognition - simplified ID-based system
 - Color scheme: Deep blue (#2C5F9E) + Fresh green (#4CAF50)
-- First registered user becomes admin automatically
-- Students can only self-register, cannot edit attendance
-- Face embeddings stored as JSON arrays in database
-- Attendance marked only once per day per student
-- All core features implemented successfully
-- Lint passed with no errors
+- Attendance marked once per day per student
+- All features implemented and tested
+- Lint passed successfully

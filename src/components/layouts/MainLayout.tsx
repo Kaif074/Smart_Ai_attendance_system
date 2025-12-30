@@ -21,12 +21,11 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
   const isAdmin = profile?.role === 'admin';
 
-  const navigation = [
-    { name: 'Live Attendance', href: '/', icon: Camera },
-    ...(isAdmin ? [
-      { name: 'Manage Students', href: '/admin/students', icon: Users },
-      { name: 'Attendance History', href: '/admin/attendance', icon: History },
-    ] : []),
+  const navigation = isAdmin ? [
+    { name: 'Manage Students', href: '/admin/students', icon: Users },
+    { name: 'Attendance History', href: '/admin/attendance', icon: History },
+  ] : [
+    { name: 'My Dashboard', href: '/', icon: Camera },
   ];
 
   const handleSignOut = async () => {
