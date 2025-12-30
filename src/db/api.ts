@@ -95,12 +95,20 @@ export const studentApi = {
   },
 
   async deleteStudent(id: string): Promise<void> {
-    const { error } = await supabase
-      .from('students')
-      .delete()
-      .eq('id', id);
-    
-    if (error) throw error;
+    // Use edge function to properly delete student and associated user account
+    const { data, error } = await supabase.functions.invoke('delete-student', {
+      body: JSON.stringify({ studentId: id }),
+    });
+
+    if (error) {
+      const errorMsg = await error?.context?.text();
+      console.error('Edge function error in delete-student:', errorMsg || error?.message);
+      throw new Error(errorMsg || error?.message || 'Failed to delete student');
+    }
+
+    if (data?.error) {
+      throw new Error(data.error);
+    }
   }
 };
 

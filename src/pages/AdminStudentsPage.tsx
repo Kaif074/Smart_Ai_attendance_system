@@ -104,20 +104,20 @@ export default function AdminStudentsPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this student?')) return;
+    if (!confirm('Are you sure you want to delete this student? This will permanently remove the student record, their user account, all face data, and attendance history.')) return;
 
     try {
       await studentApi.deleteStudent(id);
       toast({
         title: 'Success',
-        description: 'Student deleted successfully',
+        description: 'Student and all associated data deleted successfully',
       });
       loadStudents();
     } catch (err) {
       console.error('Failed to delete student:', err);
       toast({
         title: 'Error',
-        description: 'Failed to delete student',
+        description: err instanceof Error ? err.message : 'Failed to delete student',
         variant: 'destructive',
       });
     }
